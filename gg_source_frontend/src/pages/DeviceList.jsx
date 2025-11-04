@@ -14,26 +14,6 @@ const DeviceList = () => {
   const [openActionId, setOpenActionId] = useState(null);
   const rowRefs = useRef({});
   const navigate = useNavigate();
-  // Fetch Data from API
-  // useEffect(() => {
-  //   const fetchDevices = async () => {
-  //     setLoading(true);
-  //     try {
-  //       const response = await axios.get(
-  //         "http://localhost:5000/api/devicelist"
-  //       );
-  //       setDevices(response.data || []);
-  //     } catch (err) {
-  //       console.error("Error fetching device list:", err);
-  //       setDevices([]);
-  //     } finally {
-  //       setLoading(false);
-  //     }
-  //   };
-
-  //   fetchDevices();
-  // }, []);
-  // 🔹 Fetch Data from localStorage instead of API
   useEffect(() => {
     setLoading(true);
     try {

@@ -34,6 +34,9 @@ const AddDistributor = () => {
   const [selectedSuperDistName, setSelectedSuperDistName] = useState("");
   const dropdownRef = useRef(null);
 
+  const role = localStorage.getItem("role");
+
+
   // ✅ Fetch Super Distributors
   useEffect(() => {
     const fetchSuperDistributors = async () => {
@@ -97,53 +100,66 @@ const AddDistributor = () => {
 
   // ✅ Submit handler
   const handleSubmit = async (e) => {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (formData.password !== formData.confirmPassword) {
-      alert("Passwords do not match!");
-      return;
-    }
+  if (formData.password !== formData.confirmPassword) {
+    alert("Passwords do not match!");
+    return;
+  }
 
-    try {
-      const token = localStorage.getItem("token");
-      console.log("Form Data before submit:", formData);
+  try {
+    const token = localStorage.getItem("token");
 
-      const response = await axiosInstance.post(
-        "/api/admin/distributor/add",
-        {
-          ...formData,
-          role: "distributor",
-          parent_id: Number(formData.superDistributor), // ✅ backend expects parent_id
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+    // ✅ Dynamic API URL based on role
+    const apiUrl =
+      role === "superdistributor"
+        ? "/api/superdistributor/distributor/add"
+        : "/api/admin/distributor/add";
 
-      alert("✅ Distributor added successfully!");
-      console.log("Response:", response.data);
+    // ✅ Prepare payload
+    const payload = {
+      ...formData,
+      role: "distributor",
+      parent_id:
+        role === "superdistributor"
+          ? Number(localStorage.getItem("userId")) // logged-in super distributor
+          : Number(formData.superDistributor), // admin-selected super distributor
+    };
 
-      setFormData({
-        name: "",
-        email: "",
-        mobile: "",
-        company_name: "",
-        gst: "",
-        dob: "",
-        country: "",
-        state: "",
-        city: "",
-        address: "",
-        password: "",
-        confirmPassword: "",
-        superDistributor: "",
-      });
-    } catch (error) {
-      console.error("Error adding distributor:", error);
-      alert(
-        error.response?.data?.message ||
-          "❌ Failed to add distributor. Please try again."
-      );
-    }
-  };
+    console.log("Submitting to:", apiUrl);
+    console.log("Payload:", payload);
+
+    const response = await axiosInstance.post(apiUrl, payload, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    alert("✅ Distributor added successfully!");
+    console.log("Response:", response.data);
+
+    // ✅ Reset form
+    setFormData({
+      name: "",
+      email: "",
+      mobile: "",
+      company_name: "",
+      gst: "",
+      dob: "",
+      country: "",
+      state: "",
+      city: "",
+      address: "",
+      password: "",
+      confirmPassword: "",
+      superDistributor: "",
+    });
+  } catch (error) {
+    console.error("Error adding distributor:", error);
+    alert(
+      error.response?.data?.message ||
+        "❌ Failed to add distributor. Please try again."
+    );
+  }
+};
 
   return (
     <div className="bg-gray-50 p-0">
@@ -414,65 +430,59 @@ const AddDistributor = () => {
 
           {/* Super Distributor Dropdown */}
           {/* Super Distributor Dropdown */}
-          <div className="relative" ref={dropdownRef}>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Select Super Distributor
-            </label>
+          {role === "admin" && (
+  <div className="relative" ref={dropdownRef}>
+    <label className="block text-sm font-medium text-gray-700 mb-1">
+      Select Super Distributor
+    </label>
 
-            {/* Search Input (acts as select box) */}
-            <input
-              type="text"
-              placeholder="Search or select Super Distributor..."
-              value={
-                selectedSuperDistName || searchTerm // Show selected name or search text
-              }
-              onChange={(e) => {
-                setSearchTerm(e.target.value.toLowerCase());
-                setDropdownOpen(true); // open dropdown while typing
+    <input
+      type="text"
+      placeholder="Search or select Super Distributor..."
+      value={selectedSuperDistName || searchTerm}
+      onChange={(e) => {
+        setSearchTerm(e.target.value.toLowerCase());
+        setDropdownOpen(true);
+      }}
+      onFocus={() => setDropdownOpen(true)}
+      readOnly={false}
+      className="w-full px-2 py-0.5 border border-gray-500 rounded-sm text-sm focus:ring-2 focus:ring-red-400"
+    />
+
+    {dropdownOpen && (
+      <div className="absolute z-10 bg-white border border-gray-400 rounded-sm mt-1 w-full max-h-40 overflow-y-auto shadow-md scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100">
+        {loadingSuper ? (
+          <div className="px-3 py-2 text-gray-500 text-sm">Loading...</div>
+        ) : filteredSuperDistributors.length > 0 ? (
+          filteredSuperDistributors.map((sd) => (
+            <div
+              key={sd.id}
+              onClick={() => {
+                setFormData({ ...formData, superDistributor: sd.id });
+                setSelectedSuperDistName(sd.name);
+                setDropdownOpen(false);
+                setSearchTerm("");
               }}
-              onFocus={() => setDropdownOpen(true)} // open on focus
-              readOnly={false}
-              className="w-full px-2 py-0.5 border border-gray-500 rounded-sm text-sm focus:ring-2 focus:ring-red-400"
-            />
-
-            {/* Scrollable Dropdown */}
-            {dropdownOpen && (
-              <div className="absolute z-10 bg-white border border-gray-400 rounded-sm mt-1 w-full max-h-40 overflow-y-auto shadow-md scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100">
-                {loadingSuper ? (
-                  <div className="px-3 py-2 text-gray-500 text-sm">
-                    Loading...
-                  </div>
-                ) : filteredSuperDistributors.length > 0 ? (
-                  filteredSuperDistributors.map((sd) => (
-                    <div
-                      key={sd.id}
-                      onClick={() => {
-                        setFormData({ ...formData, superDistributor: sd.id });
-                        setSelectedSuperDistName(sd.name);
-                        setDropdownOpen(false); // ✅ close after selection
-                        setSearchTerm(""); // clear filter
-                      }}
-                      className="px-3 py-1.5 text-sm cursor-pointer hover:bg-blue-100"
-                    >
-                      <span className="font-medium text-gray-700">
-                        {sd.name}
-                      </span>
-                      {sd.company_name && (
-                        <span className="text-gray-500 text-xs">
-                          {" "}
-                          — {sd.company_name}
-                        </span>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <div className="px-3 py-2 text-gray-500 text-sm italic">
-                    No results found
-                  </div>
-                )}
-              </div>
-            )}
+              className="px-3 py-1.5 text-sm cursor-pointer hover:bg-blue-100"
+            >
+              <span className="font-medium text-gray-700">{sd.name}</span>
+              {sd.company_name && (
+                <span className="text-gray-500 text-xs">
+                  {" "}
+                  — {sd.company_name}
+                </span>
+              )}
+            </div>
+          ))
+        ) : (
+          <div className="px-3 py-2 text-gray-500 text-sm italic">
+            No results found
           </div>
+        )}
+      </div>
+    )}
+  </div>
+)}
 
           {/* Submit */}
           <div className="md:col-span-3 flex justify-center">

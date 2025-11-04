@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import axiosInstance from "../../api/axios";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
+import ActionDropdown from "../Common/ActionDropdown";
 
 const DealerList = () => {
   const [dealers, setDealers] = useState([]);
@@ -9,27 +10,41 @@ const DealerList = () => {
   const [entriesPerPage, setEntriesPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState("");
   const [openActionId, setOpenActionId] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const rowRefs = useRef({});
+   const user = JSON.parse(localStorage.getItem("user"));
+      const role = user?.role;
+
 
   // ✅ Fetch dealer list from backend
-  useEffect(() => {
-    const fetchDealers = async () => {
-      setLoading(true);
-      try {
-        const token = localStorage.getItem("token");
-        const res = await axiosInstance.get("/api/admin/dealer/list", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setDealers(res.data.data || []);
-      } catch (error) {
-        console.error("Error fetching dealers:", error);
-        setDealers([]);
-      } finally {
-        setLoading(false);
+ useEffect(() => {
+  const fetchDealers = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("token");
+     
+      // ✅ dynamic API route based on role
+      let apiRoute = "/api/admin/dealer/list";
+      if (role === "distributor") {
+        apiRoute = "/api/distributor/dealer/list";
       }
-    };
-    fetchDealers();
-  }, []);
+      console.log("👉 Fetching dealer list from:", apiRoute);
+
+      const res = await axiosInstance.get(apiRoute, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      setDealers(res.data.dealers || []);
+    } catch (error) {
+      console.error("Error fetching dealers:", error);
+      setDealers([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+  fetchDealers();
+}, []);
+
 
   // ✅ Close dropdown on outside click
   useEffect(() => {
@@ -52,6 +67,13 @@ const DealerList = () => {
       d.company_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       d.mobile?.includes(searchTerm)
   );
+
+  // ✅ Pagination logic
+  const indexOfLast = currentPage * entriesPerPage;
+  const indexOfFirst = indexOfLast - entriesPerPage;
+  const currentEntries = filtered.slice(indexOfFirst, indexOfLast);
+  const totalPages = Math.ceil(filtered.length / entriesPerPage);
+
 
   // ✅ Download Excel
   const downloadExcel = () => {
@@ -100,7 +122,10 @@ const DealerList = () => {
             <select
               className="border px-2 py-1 rounded"
               value={entriesPerPage}
-              onChange={(e) => setEntriesPerPage(Number(e.target.value))}
+              onChange={(e) => {
+                setEntriesPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
             >
               <option value={10}>10</option>
               <option value={25}>25</option>
@@ -130,7 +155,7 @@ const DealerList = () => {
                 "Name",
                 "Company",
                 "Mobile",
-                "Distributor",
+                ...(role !== "distributor" ? ["Distributor"] : []),
                 "Smart Keys",
                 "Ultra Smart Keys",
                 "DOB",
@@ -163,9 +188,11 @@ const DealerList = () => {
                 <td className="px-3 py-2 border-b border-gray-200">
                   {d.mobile}
                 </td>
-                <td className="px-3 py-2 border-b border-gray-200">
-                  {d.parent?.name || "N/A"}
-                </td>
+                {role !== "distributor" && (
+  <td className="px-3 py-2 border-b border-gray-200">
+    {d.parent?.name || "N/A"}
+  </td>
+)}
                 <td className="px-3 py-2 border-b border-gray-200">
                   {d.smart_keys || 0}
                 </td>
@@ -179,42 +206,40 @@ const DealerList = () => {
                   {d.is_active ? "Active" : "Inactive"}
                 </td>
 
-                <td className="px-3 py-2 border-b border-gray-200 relative">
-                  <div ref={(el) => (rowRefs.current[d.id || `row-${i}`] = el)}>
-                    <span
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const uniqueId = d.id || `row-${i}`;
-                        setOpenActionId(
-                          openActionId === uniqueId ? null : uniqueId
-                        );
-                      }}
-                      className="text-blue-600 cursor-pointer hover:underline"
-                    >
-                      ACTION
-                    </span>
-
-                    {openActionId === (d.id || `row-${i}`) && (
-                      <div className="absolute mt-1 right-0 w-28 bg-white border rounded shadow-md z-50">
-                        <div className="px-3 py-1 hover:bg-gray-100 cursor-pointer">
-                          Edit
-                        </div>
-                        <div className="px-3 py-1 hover:bg-gray-100 cursor-pointer">
-                          Login
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </td>
+                <td className="px-3 py-2 border-b border-gray-200">
+                    <ActionDropdown
+                      user={{ ...d, role: "distributor" }} // ✅ role distributor pass karo
+                      openActionId={openActionId}
+                      setOpenActionId={setOpenActionId}
+                    />
+                  </td>
               </tr>
             ))}
           </tbody>
         </table>
 
         {/* Footer */}
-        <div className="mt-2 text-sm text-gray-600">
-          Showing 1 to {Math.min(entriesPerPage, filtered.length)} of{" "}
-          {filtered.length} entries
+       <div className="flex justify-between items-center mt-3 text-sm text-gray-700">
+          <div>
+            Showing {indexOfFirst + 1} to{" "}
+            {Math.min(indexOfLast, filtered.length)} of {filtered.length}{" "}
+            entries
+          </div>
+          <div className="flex space-x-1">
+            {Array.from({ length: totalPages }, (_, i) => (
+              <button
+                key={i}
+                onClick={() => setCurrentPage(i + 1)}
+                className={`px-3 py-1 rounded ${
+                  currentPage === i + 1
+                    ? "bg-blue-600 text-white"
+                    : "bg-gray-200 hover:bg-gray-300"
+                }`}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>

@@ -1,4 +1,3 @@
-// models/salesModel.js
 export default (sequelize, DataTypes) => {
   const Sales = sequelize.define(
     "Sales",
@@ -9,19 +8,35 @@ export default (sequelize, DataTypes) => {
         autoIncrement: true,
       },
 
+      // 🔗 Role-based references
       dealer_id: {
         type: DataTypes.BIGINT,
         allowNull: true,
+        references: {
+          model: "users",
+          key: "id",
+        },
+        onDelete: "CASCADE",
       },
 
       distributor_id: {
         type: DataTypes.BIGINT,
         allowNull: true,
+        references: {
+          model: "users",
+          key: "id",
+        },
+        onDelete: "CASCADE",
       },
 
       super_distributor_id: {
         type: DataTypes.BIGINT,
         allowNull: true,
+        references: {
+          model: "users",
+          key: "id",
+        },
+        onDelete: "CASCADE",
       },
 
       key_type: {
@@ -51,6 +66,7 @@ export default (sequelize, DataTypes) => {
     },
     {
       tableName: "sales",
+      underscored: true,
       timestamps: true,
     }
   );

@@ -19,7 +19,7 @@ export const getSuperDistributors = async (req, res) => {
         {
           model: KeysInventory,
           as: "KeysInventories",
-          attributes: ["key_type", "availableKeys"],
+          attributes: ["key_type", "available_keys"],
         },
         {
           model: SuperDistributorInfo,

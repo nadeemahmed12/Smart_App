@@ -13,26 +13,48 @@ const DistributorList = () => {
   const [currentPage, setCurrentPage] = useState(1);
 
   const rowRefs = useRef({});
+  const role = localStorage.getItem("role"); // 🧠 get role
 
   // ✅ Fetch Distributors
-  useEffect(() => {
-    const fetchDistributors = async () => {
-      setLoading(true);
-      try {
-        const token = localStorage.getItem("token");
-        const res = await axiosInstance.get("/api/admin/distributor/list", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setDistributors(res.data.data || []);
-      } catch (error) {
-        console.error("Error fetching distributors:", error);
+ useEffect(() => {
+  const fetchDistributors = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("token");
+      
+
+      // 🔹 Dynamic API selection
+      let apiUrl = "";
+      if (role === "admin") {
+        apiUrl = "/api/admin/distributor/list";
+      } else if (role === "superdistributor") {
+        apiUrl = "/api/superdistributor/distributor/list";
+      } else {
+        console.warn("Unknown role:", role);
         setDistributors([]);
-      } finally {
-        setLoading(false);
+        return;
       }
-    };
-    fetchDistributors();
-  }, []);
+
+      // 🔹 API call
+      const res = await axiosInstance.get(apiUrl, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      // 🔹 Handle different response keys (admin vs superdistributor)
+      const data = res.data.data || res.data.distributors || [];
+
+      setDistributors(data);
+    } catch (error) {
+      console.error("Error fetching distributors:", error);
+      setDistributors([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchDistributors();
+}, []);
+
 
   // ✅ Close dropdown on outside click
   useEffect(() => {
@@ -140,13 +162,15 @@ const DistributorList = () => {
                   "Name",
                   "Company",
                   "Mobile",
-                  "Super Distributor",
+                   role === "admin" ? "Super Distributor" : null,
                   "Smart Keys",
                   "Ultra Smart Keys",
                   "DOB",
                   "Status",
                   "Action",
-                ].map((head, i) => (
+                ]
+                .filter(Boolean)
+                .map((head, i) => (
                   <th
                     key={i}
                     className="px-3 py-2 text-left border-b border-gray-300 font-semibold"
@@ -177,14 +201,16 @@ const DistributorList = () => {
                   <td className="px-3 py-2 border-b border-gray-200">
                     {d.mobile}
                   </td>
+                  {role === "admin" && (
+  <td className="px-3 py-2 border-b border-gray-200">
+    {d.super_distributor || "N/A"}
+  </td>
+)}
                   <td className="px-3 py-2 border-b border-gray-200">
-                    {d.parent?.name || "N/A"}
+                    {d.smartKeys || 0}
                   </td>
                   <td className="px-3 py-2 border-b border-gray-200">
-                    {d.smart_keys || 0}
-                  </td>
-                  <td className="px-3 py-2 border-b border-gray-200">
-                    {d.ultra_smart_keys || 0}
+                    {d.ultraSmartKeys || 0}
                   </td>
                   <td className="px-3 py-2 border-b border-gray-200">
                     {d.dob || "N/A"}

@@ -11,8 +11,12 @@ export const adminDashboard = async (req, res) => {
     });
 
     // 1️⃣ Smart and Ultra keys
-    const smartKeys = await KeysInventory.sum("availableKeys", { where: { key_type: "smart" } });
-    const ultraSmartKeys = await KeysInventory.sum("availableKeys", { where: { key_type: "ultra" } });
+    const smartKeys = await KeysInventory.sum("available_keys", {
+      where: { key_type: "smart" },
+    });
+    const ultraSmartKeys = await KeysInventory.sum("available_keys", {
+      where: { key_type: "ultra" },
+    });
 
     // 2️⃣ Today's activations
     const today = new Date();
@@ -28,11 +32,14 @@ export const adminDashboard = async (req, res) => {
 
     todayActivations.forEach((log) => {
       if (log.key_type === "smart") todayActivationSmartKeys += log.quantity;
-      if (log.key_type === "ultra") todayActivationUltraSmartKeys += log.quantity;
+      if (log.key_type === "ultra")
+        todayActivationUltraSmartKeys += log.quantity;
     });
 
     // 3️⃣ Total sales
-    const totalActivations = await ActivationLogs.findAll({ attributes: ["key_type", "quantity"] });
+    const totalActivations = await ActivationLogs.findAll({
+      attributes: ["key_type", "quantity"],
+    });
 
     let totalSaleSmartKeys = 0;
     let totalSaleUltraSmartKeys = 0;
@@ -43,13 +50,31 @@ export const adminDashboard = async (req, res) => {
     });
 
     // 4️⃣ Total removed keys
-    const totalRemoveKeys = await KeyRemovalLogs.sum("quantityRemoved");
+    const totalSmartKeysRemove = await KeyRemovalLogs.sum("quantity_removed", {
+      where: { key_type: "smart" },
+    });
+
+    const totalUltraSmartKeysRemove = await KeyRemovalLogs.sum(
+      "quantity_removed",
+      {
+        where: { key_type: "ultra" },
+      }
+    );
+
+    const totalRemoveKeys =
+      (totalSmartKeysRemove || 0) + (totalUltraSmartKeysRemove || 0);
 
     // 5️⃣ Users count
-    const totalSupers = await User.count({ where: { role: "superdistributor" } });
-    const totalDistributors = await User.count({ where: { role: "distributor" } });
+    const totalSupers = await User.count({
+      where: { role: "superdistributor" },
+    });
+    const totalDistributors = await User.count({
+      where: { role: "distributor" },
+    });
     const totalDealers = await User.count({ where: { role: "dealer" } });
-    const totalActiveClients = await User.count({ where: { role: "dealer", is_active: true } });
+    const totalActiveClients = await User.count({
+      where: { role: "dealer", is_active: true },
+    });
 
     // ✅ Response with minimal change (added name + company)
     res.status(200).json({
@@ -65,6 +90,8 @@ export const adminDashboard = async (req, res) => {
       totalDealers,
       totalSaleSmartKeys,
       totalSaleUltraSmartKeys,
+      totalSmartKeysRemove,
+      totalUltraSmartKeysRemove,
       totalRemoveKeys: totalRemoveKeys || 0,
     });
   } catch (error) {

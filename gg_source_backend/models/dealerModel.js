@@ -41,18 +41,5 @@ export default (sequelize, DataTypes) => {
     }
   );
 
-  // 🧩 Associations
-  DealerInfo.associate = (models) => {
-    DealerInfo.belongsTo(models.User, {
-      foreignKey: "user_id",
-      as: "dealer",
-    });
-
-    DealerInfo.belongsTo(models.User, {
-      foreignKey: "distributor_id",
-      as: "distributor",
-    });
-  };
-
   return DealerInfo;
 };

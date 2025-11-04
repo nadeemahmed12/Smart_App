@@ -57,12 +57,5 @@ export default (sequelize, DataTypes) => {
     }
   );
 
-  Device.associate = (models) => {
-    Device.belongsTo(models.User, {
-      foreignKey: "dealer_id",
-      as: "dealer",
-    });
-  };
-
   return Device;
 };

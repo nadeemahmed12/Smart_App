@@ -1,14 +1,18 @@
 import React, { useState, useEffect } from "react";
-
+import axiosInstance from "../api/axios";
 const DealerDashboard = () => {
   const [userName, setUserName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [statsData, setStatsData] = useState({
-    todaysActivationSmartKeys: 0,
-    todayActivationUltraSmartKeys: 0,
     availableSmartKeys: 0,
     availableUltraSmartKeys: 0,
+    todaysActivationSmartKeys: 0,
+    todayActivationUltraSmartKeys: 0,
     activeKeys: 0,
+    totalSmartKeysRemove: 0,
+    totalUltraSmartKeysRemove: 0,
+    totalRemoveKeys: 0,
+
   });
 
   const [qrCode, setQrCode] = useState(""); // QR code state
@@ -23,14 +27,22 @@ const DealerDashboard = () => {
 
   const fetchDashboardData = async () => {
     try {
-      const response = await fetch("/api/disdashboardstats");
-      const data = await response.json();
+       const token = localStorage.getItem("token");
+    
+    const response = await axiosInstance.get("/api/dealer/dashboard", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = response.data; // Axios gives parsed JSON directly
+
       setStatsData({
+         availableSmartKeys: data.availableSmartKeys || 0,
+        availableUltraSmartKeys: data.availableUltraSmartKeys || 0,
         todaysActivationSmartKeys: data.todaysActivationSmartKeys || 0,
         todayActivationUltraSmartKeys: data.todayActivationUltraSmartKeys || 0,
-        availableSmartKeys: data.availableSmartKeys || 0,
-        availableUltraSmartKeys: data.availableUltraSmartKeys || 0,
         activeKeys: data.activeKeys || 0,
+        totalSmartKeysRemove: data.totalSmartKeysRemove || 0,
+        totalUltraSmartKeyRemove: data.totalUltraSmartKeysRemove || 0,
+        totalRemoveKeys: data.totalRemoveKeys || 0,
       });
       setCompanyName(data.company || "Unknown Company");
       setLoading(false);
@@ -40,18 +52,25 @@ const DealerDashboard = () => {
     }
   };
 
+   // ✅ Fetch dealer QR Code
   const fetchQrCode = async () => {
     try {
-      const dealerId = localStorage.getItem("dealerId"); // ya user object se
-      const response = await fetch(`/api/generateQR?dealerId=${dealerId}`);
-      const data = await response.json();
-      setQrCode(data.qrCode);
+      const dealerId = localStorage.getItem("dealerId");
+      if (!dealerId) return console.warn("No dealerId found in localStorage");
+
+      const token = localStorage.getItem("token");
+      const response = await axiosInstance.get(`/api/dealer/generateQR?dealerId=${dealerId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      setQrCode(response.data.qrCode);
     } catch (error) {
       console.error("Error fetching QR code:", error);
     }
   };
 
-  if (loading) return <div className="text-center py-10">Loading...</div>;
+  if (loading)
+    return <div className="text-center py-10 text-gray-600 text-lg">Loading Dashboard...</div>;
 
   return (
    <div className="py-2 px-4 max-w-7xl mx-auto">
@@ -88,18 +107,33 @@ const DealerDashboard = () => {
   </div>
 
   {/* ✅ QR Code Section */}
-  {qrCode ? (
-    <div className="mt-6 p-4 bg-white rounded-xl shadow-md hover:shadow-2xl inline-block transition-all duration-300">
-      <h2 className="text-sm font-semibold mb-2">Zero Touch QR Code</h2>
-      <img src={qrCode} alt="Dealer QR Code" className="w-48 h-48" />
+ {/* QR Code Section */}
+      <div className="mt-8 flex flex-col items-center">
+        <h2 className="text-md font-semibold text-gray-700 mb-3">Zero Touch QR Code</h2>
+
+        {qrCode ? (
+          <div className="p-4 bg-white rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300">
+            <img src={qrCode} alt="Dealer QR Code" className="w-48 h-48 mx-auto" />
+            <button
+              onClick={() => {
+                const link = document.createElement("a");
+                link.href = qrCode;
+                link.download = `${userName}-QR.png`;
+                link.click();
+              }}
+              className="mt-3 bg-orange-500 hover:bg-orange-400 text-white px-4 py-1 rounded-md text-sm font-medium transition-all duration-200"
+            >
+              Download QR
+            </button>
+          </div>
+        ) : (
+          <div className="p-4 bg-gray-100 rounded-xl text-gray-500 text-center shadow">
+            Loading QR Code...
+          </div>
+        )}
+      </div>
     </div>
-  ) : (
-    <div className="mt-6 p-4 bg-gray-100 rounded-xl shadow inline-block text-gray-500">
-      Loading QR Code...
-    </div>
-  )}
-</div>
-  )
+  );
 };
 
 export default DealerDashboard;

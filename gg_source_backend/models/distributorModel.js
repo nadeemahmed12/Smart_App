@@ -25,7 +25,6 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(255),
         allowNull: true,
       },
-      
     },
     {
       tableName: "distributor_info",
@@ -33,19 +32,6 @@ export default (sequelize, DataTypes) => {
       timestamps: true,
     }
   );
-
-  // 🧩 Associations
-  DistributorInfo.associate = (models) => {
-    DistributorInfo.belongsTo(models.User, {
-  foreignKey: "user_id",
-  as: "User",
-});
-
-    DistributorInfo.belongsTo(models.User, {
-      foreignKey: "superdistributor_id",
-      as: "superdistributor",
-    });
-  };
 
   return DistributorInfo;
 };

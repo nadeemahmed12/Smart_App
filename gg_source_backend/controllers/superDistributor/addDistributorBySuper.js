@@ -1,24 +1,25 @@
-// controllers/superdistributor/addDistributorBySuper.js
 import bcrypt from "bcrypt";
 import db from "../../models/index.js";
+import { Op } from "sequelize";
 
 const { User } = db;
 
-// ✅ Add distributor under logged-in SuperDistributor
 export const addDistributorBySuper = async (req, res) => {
   try {
-    const superId = req.user.id; // JWT middleware se milega
+    const superId = req.user.id;
     const {
       name,
       email,
       mobile,
-      company,
+      company_name,
       password,
       confirmPassword,
       country,
       state,
       city,
       address,
+      dob,         // ✅ added
+      gst,         // ✅ added
       status,
     } = req.body;
 
@@ -30,28 +31,40 @@ export const addDistributorBySuper = async (req, res) => {
       return res.status(400).json({ message: "Passwords do not match" });
     }
 
-    // Check if email already exists
-    const existingUser = await User.findOne({ where: { email } });
+    // ✅ Check if email or mobile already exists
+    const existingUser = await User.findOne({
+      where: { [Op.or]: [{ email }, { mobile }] },
+    });
+
     if (existingUser) {
-      return res.status(400).json({ message: "Email already exists" });
+      return res.status(400).json({
+        message:
+          existingUser.email === email
+            ? "Email already exists"
+            : "Mobile already exists",
+      });
     }
 
+    // ✅ Hash password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    // ✅ Create distributor with DOB + GST
     const distributor = await User.create({
       name,
       email,
       mobile,
-      company_name: company,
+      company_name,
       password: hashedPassword,
       role: "distributor",
-      parent_id: superId, // important: linked to super distributor
+      parent_id: superId,
       country,
       state,
       city,
       address,
-      is_active: status === "Active" ? true : false,
+      dob: dob || null,     // ✅ added
+      gst: gst || null,     // ✅ added
+      is_active:true,
     });
 
     res.status(201).json({

@@ -24,7 +24,7 @@ export const getAllDistributors = async (req, res) => {
         {
           model: KeysInventory,
           as: "KeysInventories",
-          attributes: ["key_type", "availableKeys"],
+          attributes: ["key_type", "available_keys"],
         },
       ],
       order: [["id", "ASC"]],
@@ -40,8 +40,8 @@ export const getAllDistributors = async (req, res) => {
       let ultraSmartKeys = 0;
 
       dist.KeysInventories?.forEach((key) => {
-        if (key.key_type === "smart") smartKeys += key.availableKeys;
-        if (key.key_type === "ultrasmart") ultraSmartKeys += key.availableKeys;
+        if (key.key_type === "smart") smartKeys += key.available_keys;
+        if (key.key_type === "ultrasmart") ultraSmartKeys += key.available_keys;
       });
 
       return {

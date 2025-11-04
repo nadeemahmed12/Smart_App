@@ -5,6 +5,9 @@ import { Country, State, City } from "country-state-city";
 import Select from "react-select";
 
 const AddDealer = () => {
+  const role = localStorage.getItem("role"); // 👈 fetch role
+  const loggedInId = localStorage.getItem("userId"); // 👈 fetch distributor id if logged in as distributor
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -18,7 +21,7 @@ const AddDealer = () => {
     address: "",
     password: "",
     confirmPassword: "",
-    distributorId: "",
+    distributorId: role === "distributor" ? loggedInId : "", // 👈 auto set for distributor
   });
 
   const [error, setError] = useState("");
@@ -50,6 +53,7 @@ const AddDealer = () => {
   // ✅ Fetch Distributors List
   useEffect(() => {
     const fetchDistributors = async () => {
+      if (role === "distributor") return; // 👈 skip for distributor login
       try {
         setLoadingDist(true);
         const token = localStorage.getItem("token");
@@ -64,7 +68,7 @@ const AddDealer = () => {
       }
     };
     fetchDistributors();
-  }, []);
+  }, [role]);
 
   // ✅ Email validation handler
   const handleChangeEmail = (e) => {
@@ -97,10 +101,18 @@ const AddDealer = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.email || !formData.mobile || !formData.password || !formData.distributorId) {
-      alert("Please fill all required fields!");
-      return;
-    }
+    console.log("role:", role);
+console.log("distributorId:", formData.distributorId);
+   if (
+    !formData.name ||
+    !formData.email ||
+    !formData.mobile ||
+    !formData.password ||
+    (role !== "distributor" && !formData.distributorId)
+  ) {
+    alert("Please fill all required fields!");
+    return;
+  }
 
     if (formData.password !== formData.confirmPassword) {
       alert("Passwords do not match!");
@@ -115,7 +127,7 @@ const AddDealer = () => {
         mobile: formData.mobile,
         email: formData.email,
         password: formData.password,
-        parent_id: Number(formData.distributorId),
+        parent_id: Number(formData.distributorId), // 👈 distributor auto set
         company_name: formData.company_name,
         gst: formData.gst,
         dob: formData.dob,
@@ -124,17 +136,19 @@ const AddDealer = () => {
         city: formData.city,
         address: formData.address,
       };
+      const endpoint =
+        role === "distributor"
+          ? "/api/distributor/dealer/add"
+          : "/api/admin/dealer/add";
 
-      const res = await axiosInstance.post("/api/admin/dealer/add", payload, {
+      const res = await axiosInstance.post(endpoint, payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
       if (res.status === 201) {
         alert("✅ Dealer added successfully!");
-        console.log("Response:", res.data);
       }
 
-      // Reset form
       setFormData({
         name: "",
         email: "",
@@ -148,7 +162,7 @@ const AddDealer = () => {
         address: "",
         password: "",
         confirmPassword: "",
-        distributorId: "",
+        distributorId: role === "distributor" ? loggedInId : "",
       });
       setSelectedDistributorName("");
     } catch (error) {
@@ -165,10 +179,15 @@ const AddDealer = () => {
           <h1 className="text-sm font-bold text-gray-700">Add Dealer</h1>
         </div>
 
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 md:grid-cols-3 gap-4"
+        >
           {/* Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Enter Name of Dealer</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Enter Name of Dealer
+            </label>
             <input
               type="text"
               name="name"
@@ -181,7 +200,9 @@ const AddDealer = () => {
 
           {/* Email */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Enter Email ID</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Enter Email ID
+            </label>
             <input
               type="text"
               name="email"
@@ -195,7 +216,9 @@ const AddDealer = () => {
 
           {/* Mobile */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Enter Mobile Number</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Enter Mobile Number
+            </label>
             <input
               type="text"
               name="mobile"
@@ -208,7 +231,9 @@ const AddDealer = () => {
 
           {/* Company */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Enter Company Name</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Enter Company Name
+            </label>
             <input
               type="text"
               name="company_name"
@@ -221,7 +246,9 @@ const AddDealer = () => {
 
           {/* GST */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Enter GST Number</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Enter GST Number
+            </label>
             <input
               type="text"
               name="gst"
@@ -234,7 +261,9 @@ const AddDealer = () => {
 
           {/* DOB */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Enter DOB</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Enter DOB
+            </label>
             <input
               type="date"
               name="dob"
@@ -244,7 +273,7 @@ const AddDealer = () => {
             />
           </div>
 
-         {/* Country */}
+          {/* Country */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Select Country
@@ -318,7 +347,9 @@ const AddDealer = () => {
           </div>
           {/* Address */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Enter Address</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Enter Address
+            </label>
             <input
               type="text"
               name="address"
@@ -331,7 +362,9 @@ const AddDealer = () => {
 
           {/* Password */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Enter Password</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Enter Password
+            </label>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -352,7 +385,9 @@ const AddDealer = () => {
 
           {/* Confirm Password */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Enter Confirm Password</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Enter Confirm Password
+            </label>
             <div className="relative">
               <input
                 type={showConfirmPassword ? "text" : "password"}
@@ -372,49 +407,51 @@ const AddDealer = () => {
           </div>
 
           {/* Distributor Dropdown */}
-          <div className="relative" ref={dropdownRef}>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Select Distributor</label>
+          {/* ✅ Show distributor dropdown only for Admin */}
+          {role !== "distributor" && (
+            <div className="relative" ref={dropdownRef}>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Select Distributor
+              </label>
 
-            <input
-              type="text"
-              placeholder="Search or select Distributor..."
-              value={selectedDistributorName || searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value.toLowerCase());
-                setDropdownOpen(true);
-              }}
-              onFocus={() => setDropdownOpen(true)}
-              className="w-full px-2 py-0.5 border border-gray-500 rounded-sm text-sm focus:ring-2 focus:ring-red-400"
-            />
+              <input
+                type="text"
+                placeholder="Search or select Distributor..."
+                value={selectedDistributorName || searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value.toLowerCase());
+                  setDropdownOpen(true);
+                }}
+                onFocus={() => setDropdownOpen(true)}
+                className="w-full px-2 py-0.5 border border-gray-500 rounded-sm text-sm focus:ring-2 focus:ring-red-400"
+              />
 
-            {dropdownOpen && (
-              <div className="absolute z-10 bg-white border border-gray-400 rounded-sm mt-1 w-full max-h-40 overflow-y-auto shadow-md scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100">
-                {loadingDist ? (
-                  <div className="px-3 py-2 text-gray-500 text-sm">Loading...</div>
-                ) : filteredDistributors.length > 0 ? (
-                  filteredDistributors.map((dist) => (
-                    <div
-                      key={dist.id}
-                      onClick={() => {
-                        setFormData({ ...formData, distributorId: dist.id });
-                        setSelectedDistributorName(dist.name);
-                        setDropdownOpen(false);
-                        setSearchTerm("");
-                      }}
-                      className="px-3 py-1.5 text-sm cursor-pointer hover:bg-blue-100"
-                    >
-                      <span className="font-medium text-gray-700">{dist.name}</span>
-                      {dist.company_name && (
-                        <span className="text-gray-500 text-xs"> — {dist.company_name}</span>
-                      )}
+              {dropdownOpen && (
+                <div className="absolute z-10 bg-white border border-gray-400 rounded-sm mt-1 w-full max-h-40 overflow-y-auto shadow-md">
+                  {loadingDist ? (
+                    <div className="px-3 py-2 text-gray-500 text-sm">
+                      Loading...
                     </div>
-                  ))
-                ) : (
-                  <div className="px-3 py-2 text-gray-500 text-sm italic">No results found</div>
-                )}
-              </div>
-            )}
-          </div>
+                  ) : (
+                    distributors.map((dist) => (
+                      <div
+                        key={dist.id}
+                        onClick={() => {
+                          setFormData({ ...formData, distributorId: dist.id });
+                          setSelectedDistributorName(dist.name);
+                          setDropdownOpen(false);
+                          setSearchTerm("");
+                        }}
+                        className="px-3 py-1.5 text-sm cursor-pointer hover:bg-blue-100"
+                      >
+                        {dist.name} — {dist.company_name}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Submit */}
           <div className="md:col-span-3 flex justify-center">

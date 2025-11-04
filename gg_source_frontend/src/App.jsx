@@ -43,6 +43,7 @@ import DealerActivationReport from "./components/Report/DealerActivationReport";
 import DobReport from "./components/Report/DobReport";
 import DistributorDobReport from "./components/Report/DistributorDobReport";
 import DealerDobReport from "./components/Report/DealerDobReport";
+import DealerVerify from "./pages/DealerVerify";
 function App() {
   return (
     <Router>
@@ -82,6 +83,7 @@ function App() {
             element={<DistributorDashboard />}
           />
           <Route path="/dealerdashboard" element={<DealerDashboard />} />
+          <Route path="/verify" element={<DealerVerify />} />
           <Route path="/editdealer/:id" element={<EditDealer />} />
           <Route path="/myaccount" element={<MyAccount />} />
           <Route

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import axiosInstance from "../api/axios";
 const AdminDashboard = () => {
   const [userName, setUserName] = useState("");
+  const [company, setCompany] = useState("");
   const [statsData, setStatsData] = useState({
     availableSmartKeys: 0,
     availableUltraSmartKeys: 0,
@@ -13,7 +14,9 @@ const AdminDashboard = () => {
     totalDealers: 0,
     totalSaleSmartKeys: 0,
     totalSaleUltraSmartKeys: 0,
-    totalRemoveKeys: 0,
+    totalSmartKeysRemove:0,
+    totalUltraSmartKeysRemove:0,
+    totalRemoveKeys: 0
   });
 
   const [loading, setLoading] = useState(true);
@@ -44,8 +47,11 @@ const AdminDashboard = () => {
       totalDealers: data.totalDealers || 0,
       totalSaleSmartKeys: data.totalSaleSmartKeys || 0,
       totalSaleUltraSmartKeys: data.totalSaleUltraSmartKeys || 0,
+      totalSmartKeysRemove:data.totalSmartKeysRemove|| 0,
+      totalUltraSmartKeyRemove:data.totalUltraSmartKeysRemove||0,
       totalRemoveKeys: data.totalRemoveKeys || 0,
     });
+    setCompany(data.company || "Unknown Company");
 
     setLoading(false);
   } catch (error) {
@@ -64,7 +70,7 @@ const AdminDashboard = () => {
       {/* ✅ Header Section */}
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-800">
-          Welcome! {userName} ({userName})
+          Welcome! {userName} ({company})
         </h1>
         <button
           onClick={() => window.location.reload()}

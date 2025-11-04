@@ -1,13 +1,19 @@
 import React, { useState, useEffect } from "react";
+import axiosInstance from "../api/axios";
 
+const token = localStorage.getItem("token");
 const DistributorDashboard = () => {
   const [userName, setUserName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [statsData, setStatsData] = useState({
-    todaysActivationSmartKeys: 0,
-    todayActivationUltraSmartKeys: 0,
+    totalDealers: 0,
     availableSmartKeys: 0,
     availableUltraSmartKeys: 0,
+    todaysActivationSmartKeys: 0,
+    todayActivationUltraSmartKeys: 0,
+    totalSmartKeysRemove: 0,
+    totalUltraSmartKeysRemove: 0,
+    totalRemoveKeys: 0,
   });
 
   const [loading, setLoading] = useState(true);
@@ -21,14 +27,21 @@ const DistributorDashboard = () => {
 
   const fetchDashboardData = async () => {
     try {
-      const response = await fetch("/api/disdashboardstats");
-      const data = await response.json();
+       const response = await axiosInstance.get("/api/distributor/dashboard", {
+  headers: { Authorization: `Bearer ${token}` },
+});
+const data = response.data;
 
       setStatsData({
+        totalDealers: data.totalDealers || 0,
+         availableSmartKeys: data.availableSmartKeys || 0,
+        availableUltraSmartKeys: data.availableUltraSmartKeys || 0,
         todaysActivationSmartKeys: data.todaysActivationSmartKeys || 0,
         todayActivationUltraSmartKeys: data.todayActivationUltraSmartKeys || 0,
-        availableSmartKeys: data.availableSmartKeys || 0,
-        availableUltraSmartKeys: data.availableUltraSmartKeys || 0,
+        totalSmartKeysRemove: data.totalSmartKeysRemove || 0,
+        totalUltraSmartKeyRemove: data.totalUltraSmartKeysRemove || 0,
+        totalRemoveKeys: data.totalRemoveKeys || 0,
+       
       });
       setCompanyName(data.company || "Unknown Company");
       setLoading(false);

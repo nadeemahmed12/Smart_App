@@ -10,38 +10,44 @@ function Login() {
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
- const handleLogin = async (e) => {
-  e.preventDefault();
+  const handleLogin = async (e) => {
+    e.preventDefault();
 
-  try {
-    const response = await axiosInstance.post("/api/auth/login", {
-      mobile,
-      password,
-    });
+    try {
+      const response = await axiosInstance.post("/api/auth/login", {
+        mobile,
+        password,
+      });
 
-    console.log("Backend Response:", response.data);
+      console.log("Backend Response:", response.data);
 
-    // ✅ Extract correct data
-    const { token, user } = response.data;
-    const role = user.role;
+      // ✅ Extract correct data
+      const { token, user } = response.data;
+      const role = user.role;
 
-    // Store role and token
-   localStorage.setItem("role", role);
-localStorage.setItem("token", token);  // ✅ pehle token store kar
-window.dispatchEvent(new Event("tokenChanged")); // ✅ ab event fire kar
-localStorage.setItem("userName", user.name);
+      // Store role and token
+      localStorage.setItem("role", role);
+      localStorage.setItem("token", token); // ✅ pehle token store kar
+      localStorage.setItem("user", JSON.stringify(user));
+      window.dispatchEvent(new Event("tokenChanged")); // ✅ ab event fire kar
+      localStorage.setItem("userName", user.name);
+      localStorage.setItem("userId", user.id);
+      if (user.role === "dealer") {
+  localStorage.setItem("dealerId", user.id);
+}
 
-    // ✅ Navigate based on role
-    if (role === "admin") navigate("/admindashboard");
-    else if (role === "super_distributor") navigate("/superdistributordashboard");
-    else if (role === "distributor") navigate("/distributordashboard");
-    else if (role === "dealer") navigate("/dealerdashboard");
-    else alert("Unknown role received!");
-  } catch (error) {
-    console.error("Login failed:", error);
-    alert("Invalid Mobile or Password");
-  }
-};
+      // ✅ Navigate based on role
+      if (role === "admin") navigate("/admindashboard");
+      else if (role === "superdistributor")
+        navigate("/superdistributordashboard");
+      else if (role === "distributor") navigate("/distributordashboard");
+      else if (role === "dealer") navigate("/dealerdashboard");
+      else alert("Unknown role received!");
+    } catch (error) {
+      console.error("Login failed:", error);
+      alert("Invalid Mobile or Password");
+    }
+  };
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100">

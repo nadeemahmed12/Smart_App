@@ -33,6 +33,7 @@ export const listDealersBySuper = async (req, res) => {
       include: [
         {
           model: DealerInfo,
+          as: "DealerInfo",
           attributes: ["shop_name", "area", "max_devices", "distributor_id"],
         },
       ],
